@@ -1,23 +1,28 @@
 'use client'
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 export default function Home() {
   const SOCKET_URL = "http://localhost:5000";
   let socket = null;
+  const [data , setData] = useState({})
   useEffect(() => {
     socket = io(SOCKET_URL);
     socket.on('connect' , ()=>{
       console.log('client2 connected');
 
-      socket.on('result' , (msg)=>{
-        console.log(msg)
+      socket.on('result' , ({name , track , house})=>{
+        console.log(name , track , house)
+        setData({name , track , house})
       })
     })
   }, []);
   return (
     <>
-      <div>Home</div>
+      <div>{`Name : ${data.name}`}</div>
+      <div>{`Track : ${data.track}`}</div>
+      <div>{`House : ${data.house}`}</div>
+      
     </>
   );
 }

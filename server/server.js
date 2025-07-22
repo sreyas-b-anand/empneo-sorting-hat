@@ -3,6 +3,7 @@ const CORS = require("cors");
 const { createServer } = require("node:http");
 const { Server } = require("socket.io");
 const morgan = require("morgan");
+const { sortStudent } = require("./sort");
 const app = express();
 app.use(express.json());
 const server = createServer(app);
@@ -23,10 +24,12 @@ app.use(morgan("dev"));
 
 io.on("connection", (socket) => {
   console.log("a user connected", socket.id);
-  socket.on("sort-begins", (socket) => {
-    console.log("sorting begins , server");
-    let message = "Gryffindor";
-    io.emit("result", message);
+  socket.on("sort-begins", ({ name, track }) => {
+    console.log("sorting begins , server", name, track);
+
+    const house = sortStudent(name, track);
+
+    io.emit("result", house);
   });
 });
 
