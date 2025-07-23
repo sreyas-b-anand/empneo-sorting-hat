@@ -23,8 +23,6 @@ const App = () => {
         setData(json);
       });
   }, []);
-
-  // Connect to socket
   useEffect(() => {
     socket = io(SOCKET_URL);
     socket.on("connect", () => {
