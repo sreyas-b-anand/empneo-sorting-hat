@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require("express");
 const CORS = require("cors");
 const { createServer } = require("node:http");
@@ -21,14 +22,13 @@ app.use(
   })
 );
 app.use(morgan("dev"));
-
 io.on("connection", (socket) => {
   console.log("a user connected", socket.id);
-  socket.on("sort-begins", ({ name, track }) => {
+  socket.on("sort-begins", async({ name, track }) => {
     console.log("sorting begins , server", name, track);
 
-    const house = sortStudent(name, track);
-
+    const house =await sortStudent(name, track);
+    console.log("result" , house);
     io.emit("result", house);
   });
 });

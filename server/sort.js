@@ -1,32 +1,42 @@
-const XLSX = require("xlsx");
+const supabase = require("./supabase");
 
 const houseNames = ["Gryffindor", "Hufflepuff", "Ravenclaw", "Slytherin"];
 
 /**
- * Sort a student into a house based on track constraints.
- * @param {string} studentName - The name of the student to sort.
- * @param {string} trackName - The track the student belongs to.
- * @param {string} filePath - Path to the Excel file.
- * @returns {object|null} - The sorted student info or null if not found.
- */
-function sortStudent(studentName, trackName, filePath = "./data/book1.xlsx") {
-  const workbook = XLSX.readFile(filePath);
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const students = XLSX.utils.sheet_to_json(sheet);
 
-  // Filter by track
-  const studentsInTrack = students.filter((s) => s.Track === trackName);
+Sort a student into a house based on track constraints.
 
-  const alreadySorted = studentsInTrack.filter((s) => s.Sorted === "TRUE");
+@param {string} studentName - Name of the student.
 
-  // Count house allocations
+@param {string} trackName - Name of the track.
+
+@returns {object|null}
+*/
+async function sortStudent(studentName, trackName) {
+  // Get all students in the track
+  const { data: studentsInTrack, error: fetchError } = await supabase
+    .from("students")
+    .select("")
+    .eq("track", trackName);
+
+    //console.log(studentsInTrack);
+  if (fetchError) {
+    console.log("Error fetching students:", fetchError.message);
+    return null;
+  }
+
+  const alreadySorted = studentsInTrack.filter((s) => s.is_sorted);
+
+  // Count current house assignments
   const houseCount = {};
   for (const house of houseNames) houseCount[house] = 0;
   for (const s of alreadySorted) {
-    houseCount[s.House]++;
+    if (s.house && houseCount.hasOwnProperty(s.house)) {
+      houseCount[s.house]++;
+    }
   }
 
-  // Determine capacity
+  // Determine house capacity
   const currentTotal = alreadySorted.length;
   const eligibleHouses = [];
   for (const house of houseNames) {
@@ -34,28 +44,32 @@ function sortStudent(studentName, trackName, filePath = "./data/book1.xlsx") {
     if (houseCount[house] < limit) eligibleHouses.push(house);
   }
 
-  // Pick a house randomly
+  if (eligibleHouses.length === 0) {
+    console.error("No houses available for assignment.");
+    return null;
+  }
+
   const assignedHouse =
     eligibleHouses[Math.floor(Math.random() * eligibleHouses.length)];
 
-  // Update the target student
-  const studentIndex = students.findIndex(
-    (s) => s.Name === studentName && s.Track === trackName
-  );
-  if (studentIndex === -1) return null;
+  // Update the student
+  const { data: updateResult, error: updateError } = await supabase
+    .from("students")
+    .update({ house: assignedHouse, is_sorted: true })
+    .eq("name", studentName)
+    .eq("track", trackName)
+    .select();
 
-  students[studentIndex].House = assignedHouse;
-  students[studentIndex].Sorted = "TRUE";
-
-  // Write back to Excel
-  const newSheet = XLSX.utils.json_to_sheet(students);
-  workbook.Sheets[workbook.SheetNames[0]] = newSheet;
-  try {
-    XLSX.writeFile(workbook, filePath);
-  } catch (err) {
-    console.error("Failed to write to Excel:", err.message);
+  if (updateError) {
+    console.error("Error updating student:", updateError.message);
+    return null;
   }
 
+  if (!updateResult || updateResult.length === 0) {
+    console.error("Student not found or update failed.");
+    return null;
+  }
+  
   return {
     name: studentName,
     track: trackName,
@@ -63,6 +77,4 @@ function sortStudent(studentName, trackName, filePath = "./data/book1.xlsx") {
   };
 }
 
-module.exports = {
-  sortStudent,
-};
+module.exports = { sortStudent };

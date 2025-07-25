@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import * as XLSX from "xlsx";
+import { supabase } from "./supabase/supabase";
 
 const SOCKET_URL = "http://localhost:5000";
 let socket = null;
@@ -12,17 +12,17 @@ const App = () => {
   const [data, setData] = useState([]);
   const [filteredStudents, setFilteredStudents] = useState([]);
 
-  // Load Excel from public folder
+  // Load from Supabase
   useEffect(() => {
-    fetch("/book1.xlsx")
-      .then((res) => res.arrayBuffer())
-      .then((ab) => {
-        const workbook = XLSX.read(ab, { type: "array" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json(sheet);
-        setData(json);
-      });
+    const fetchStudents = async () => {
+      const { data, error } = await supabase.from("students").select("*");
+      if (error) console.error("Error fetching students:", error);
+      else setData(data);
+      //console.log(data);
+    };
+    fetchStudents();
   }, []);
+
   useEffect(() => {
     socket = io(SOCKET_URL);
     socket.on("connect", () => {
@@ -36,7 +36,7 @@ const App = () => {
   }, []);
 
   useEffect(() => {
-    const filtered = data.filter((entry) => entry.Track === track);
+    const filtered = data.filter((entry) => entry.track === track && !entry.is_sorted);
     setFilteredStudents(filtered);
     setName("");
   }, [track, data]);
@@ -48,10 +48,10 @@ const App = () => {
     }
   };
 
-  const uniqueTracks = [...new Set(data.map((d) => d.Track))];
+  const uniqueTracks = [...new Set(data.map((d) => d.track))];
 
   return (
-    <div className="w-screen h-screen p-3 bg-gradient-to-br from-purple-900 via-indigo-900 to-black flex items-center justify-center">
+    <div className="w-screen h-screen p-3 bg-gradient-to-br from-yellow-100 via-pink-100 to-purple-200 flex items-center justify-center">
       <div className="p-6 bg-white rounded-2xl shadow-2xl text-center space-y-4 max-w-md w-full">
         <h1 className="text-2xl font-bold text-gray-800">Client 1 - Sort</h1>
         <p className="text-gray-600">Select Track and Student</p>
@@ -78,8 +78,8 @@ const App = () => {
           >
             <option value="">Select Student</option>
             {filteredStudents.map((s, i) => (
-              <option key={i} value={s.Name}>
-                {s.Name}
+              <option key={i} value={s.name}>
+                {s.name}
               </option>
             ))}
           </select>
@@ -88,7 +88,7 @@ const App = () => {
         <button
           onClick={handleSubmit}
           disabled={!track || !name}
-          className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold transition-all disabled:opacity-50"
+          className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-semibold transition-all disabled:opacity-50"
         >
           Trigger Sorting
         </button>
