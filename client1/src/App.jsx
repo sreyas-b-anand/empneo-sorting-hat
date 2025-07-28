@@ -50,8 +50,6 @@ const App = () => {
   if (socket && socket.connected && name && track) {
     socket.emit("sort-begins", { name, track });
     console.log("Sent to server:", { name, track });
-
-    // Update local data (simulate that this student is now sorted)
     setData((prev) =>
       prev.map((student) =>
         student.name === name && student.track === track
@@ -59,8 +57,6 @@ const App = () => {
           : student
       )
     );
-
-    // Clear name selection
     setName("");
   }
 };
