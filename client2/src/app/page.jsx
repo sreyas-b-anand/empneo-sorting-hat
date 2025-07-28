@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from "react";
+import { useEffect, useState , useRef } from "react";
 import { io } from "socket.io-client";
 export default function Home() {
   const SOCKET_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
