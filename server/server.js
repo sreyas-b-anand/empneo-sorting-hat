@@ -24,6 +24,10 @@ app.use(
   })
 );
 app.use(morgan("dev"));
+app.get("/ping", (req, res) => {
+  res.status(200).send("pong");
+});
+
 io.on("connection", (socket) => {
   console.log("a user connected", socket.id);
   socket.on("sort-begins", async ({ name, track }) => {
