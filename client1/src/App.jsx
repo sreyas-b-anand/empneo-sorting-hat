@@ -11,7 +11,7 @@ const App = () => {
   const [name, setName] = useState("");
   const [data, setData] = useState([]);
   const [filteredStudents, setFilteredStudents] = useState([]);
-
+  
   // Load from Supabase
   useEffect(() => {
     const fetchStudents = async () => {
@@ -46,12 +46,25 @@ const App = () => {
     setName("");
   }, [track, data]);
 
-  const handleSubmit = () => {
-    if (socket && socket.connected && name && track) {
-      socket.emit("sort-begins", { name, track });
-      console.log("Sent to server:", { name, track });
-    }
-  };
+ const handleSubmit = async () => {
+  if (socket && socket.connected && name && track) {
+    socket.emit("sort-begins", { name, track });
+    console.log("Sent to server:", { name, track });
+
+    // Update local data (simulate that this student is now sorted)
+    setData((prev) =>
+      prev.map((student) =>
+        student.name === name && student.track === track
+          ? { ...student, is_sorted: true }
+          : student
+      )
+    );
+
+    // Clear name selection
+    setName("");
+  }
+};
+
 
   const uniqueTracks = [...new Set(data.map((d) => d.track))];
 
