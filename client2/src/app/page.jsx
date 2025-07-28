@@ -28,9 +28,10 @@ export default function Home() {
 
   return (
     <>
-      <div>{`Name : ${data.name}`}</div>
+      {/* <div>{`Name : ${data.name}`}</div>
       <div>{`Track : ${data.track}`}</div>
-      <div>{`House : ${data.house}`}</div>
+      <div>{`House : ${data.house}`}</div> */}
+      
       
     </>
   );
