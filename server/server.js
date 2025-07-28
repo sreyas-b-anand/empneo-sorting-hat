@@ -19,7 +19,7 @@ const io = new Server(server, {
 });
 app.use(
   CORS({
-    origin: [process.env.CORS_ORIGIN_URL_1, process.env.CORS_ORIGIN_URL_2],
+    origin: ["*" ,rocess.env.CORS_ORIGIN_URL_1, process.env.CORS_ORIGIN_URL_2],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
