@@ -1,47 +1,62 @@
-const supabase = require("./supabase");
+const supabase = require('./supabase')
+// At the top
 
 const houseNames = ["Gryffindor", "Hufflepuff", "Ravenclaw", "Slytherin"];
+const houseLimits = {};
+const lucky = houseNames[Math.floor(Math.random() * 4)];
+for (const h of houseNames) houseLimits[h] = h === lucky ? 32 : 31;
 
-/**
-
-Sort a student into a house based on track constraints.
-
-@param {string} studentName - Name of the student.
-
-@param {string} trackName - Name of the track.
-
-@returns {object|null}
-*/
 async function sortStudent(studentName, trackName) {
-  // Get all students in the track
+  // 1. Fetch students in the same track
   const { data: studentsInTrack, error: fetchError } = await supabase
     .from("students")
-    .select("")
+    .select("*")
     .eq("track", trackName);
 
-    //console.log(studentsInTrack);
   if (fetchError) {
     console.log("Error fetching students:", fetchError.message);
     return null;
   }
 
-  const alreadySorted = studentsInTrack.filter((s) => s.is_sorted);
+  const alreadySortedInTrack = studentsInTrack.filter((s) => s.is_sorted);
 
-  // Count current house assignments
-  const houseCount = {};
-  for (const house of houseNames) houseCount[house] = 0;
-  for (const s of alreadySorted) {
-    if (s.house && houseCount.hasOwnProperty(s.house)) {
-      houseCount[s.house]++;
+  // 2. Track-level house count
+  const trackHouseCount = {};
+  for (const house of houseNames) trackHouseCount[house] = 0;
+  for (const s of alreadySortedInTrack) {
+    if (s.house && trackHouseCount.hasOwnProperty(s.house)) {
+      trackHouseCount[s.house]++;
     }
   }
 
-  // Determine house capacity
-  const currentTotal = alreadySorted.length;
+  // 3. Fetch all students to calculate global house count
+  const { data: allStudents, error: allFetchError } = await supabase
+    .from("students")
+    .select("house");
+
+  if (allFetchError) {
+    console.log("Error fetching global students:", allFetchError.message);
+    return null;
+  }
+
+  const globalHouseCount = {};
+  for (const house of houseNames) globalHouseCount[house] = 0;
+  for (const s of allStudents) {
+    if (s.house && globalHouseCount.hasOwnProperty(s.house)) {
+      globalHouseCount[s.house]++;
+    }
+  }
+
+  // 4. Combine constraints
   const eligibleHouses = [];
   for (const house of houseNames) {
-    const limit = currentTotal >= 24 ? 7 : 6;
-    if (houseCount[house] < limit) eligibleHouses.push(house);
+    const trackLimit = alreadySortedInTrack.length >= 24 ? 7 : 6;
+    const withinTrack = trackHouseCount[house] < trackLimit;
+    const withinGlobal = globalHouseCount[house] < houseLimits[house];
+
+    if (withinTrack && withinGlobal) {
+      eligibleHouses.push(house);
+    }
   }
 
   if (eligibleHouses.length === 0) {
@@ -49,10 +64,11 @@ async function sortStudent(studentName, trackName) {
     return null;
   }
 
+  // 5. Assign randomly from eligible
   const assignedHouse =
     eligibleHouses[Math.floor(Math.random() * eligibleHouses.length)];
 
-  // Update the student
+  // 6. Update in Supabase
   const { data: updateResult, error: updateError } = await supabase
     .from("students")
     .update({ house: assignedHouse, is_sorted: true })
@@ -69,12 +85,11 @@ async function sortStudent(studentName, trackName) {
     console.error("Student not found or update failed.");
     return null;
   }
-  
+
   return {
     name: studentName,
     track: trackName,
     house: assignedHouse,
   };
 }
-
-module.exports = { sortStudent };
+module.exports = {sortStudent}

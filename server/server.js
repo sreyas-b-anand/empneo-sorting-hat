@@ -1,4 +1,4 @@
-require('dotenv').config();
+require("dotenv").config();
 const express = require("express");
 const CORS = require("cors");
 const { createServer } = require("node:http");
@@ -10,29 +10,29 @@ app.use(express.json());
 const server = createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: ["http://localhost:5173", "http://localhost:3000"],
+    origin: [process.env.CORS_ORIGIN_URL_1, process.env.CORS_ORIGIN_URL_2],
     methods: ["GET", "POST"],
     credentials: true,
   },
 });
 app.use(
   CORS({
-    origin: "http://localhost:5173",
+    origin: [process.env.CORS_ORIGIN_URL_1, process.env.CORS_ORIGIN_URL_2],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 app.use(morgan("dev"));
 io.on("connection", (socket) => {
   console.log("a user connected", socket.id);
-  socket.on("sort-begins", async({ name, track }) => {
+  socket.on("sort-begins", async ({ name, track }) => {
     console.log("sorting begins , server", name, track);
 
-    const house =await sortStudent(name, track);
-    console.log("result" , house);
+    const house = await sortStudent(name, track);
+    console.log("result", house);
     io.emit("result", house);
   });
 });
 
 server.listen(5000, () => {
-  console.log("server running at http://localhost:5000");
+  console.log("server running ");
 });
