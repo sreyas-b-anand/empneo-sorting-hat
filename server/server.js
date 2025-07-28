@@ -7,6 +7,8 @@ const morgan = require("morgan");
 const { sortStudent } = require("./sort");
 const app = express();
 app.use(express.json());
+app.set("trust proxy", 1);
+
 const server = createServer(app);
 const io = new Server(server, {
   cors: {
@@ -33,6 +35,6 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(5000, () => {
+server.listen(process.env.PORT || 5000, () => {
   console.log("server running ");
 });

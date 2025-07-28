@@ -4,19 +4,28 @@ import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 export default function Home() {
   const SOCKET_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
-  let socket = null;
-  const [data , setData] = useState({})
+  const socketRef = useRef(null);
+  const [data, setData] = useState({ name: "", track: "", house: "" });
   useEffect(() => {
-    socket = io(SOCKET_URL);
-    socket.on('connect' , ()=>{
-      console.log('client2 connected');
+    socketRef.current = io(SOCKET_URL, {
+      transports: ["websocket"], // ensure WS is prioritized
+      withCredentials: true,
+    });
 
-      socket.on('result' , ({name , track , house})=>{
-        console.log(name , track , house)
-        setData({name , track , house})
-      })
-    })
+    socketRef.current.on("connect", () => {
+      console.log("Client connected");
+    });
+
+    socketRef.current.on("result", ({ name, track, house }) => {
+      console.log(name, track, house);
+      setData({ name, track, house });
+    });
+
+    return () => {
+      socketRef.current?.disconnect();
+    };
   }, []);
+
   return (
     <>
       <div>{`Name : ${data.name}`}</div>

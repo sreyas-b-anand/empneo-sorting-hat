@@ -24,7 +24,10 @@ const App = () => {
   }, []);
 
   useEffect(() => {
-    socket = io(SOCKET_URL);
+    socket = io(SOCKET_URL, {
+      transports: ["websocket"], // ensure WS is prioritized
+      withCredentials: true,
+    });
     socket.on("connect", () => {
       console.log("Connected to server");
       setConnected(true);
@@ -36,7 +39,9 @@ const App = () => {
   }, []);
 
   useEffect(() => {
-    const filtered = data.filter((entry) => entry.track === track && !entry.is_sorted);
+    const filtered = data.filter(
+      (entry) => entry.track === track && !entry.is_sorted
+    );
     setFilteredStudents(filtered);
     setName("");
   }, [track, data]);
