@@ -1,7 +1,8 @@
-'use client'
-
-import { useEffect, useState , useRef } from "react";
+"use client";
+import bg from "../../public/bg2.png";
+import { useEffect, useState, useRef } from "react";
 import { io } from "socket.io-client";
+import Image from "next/image";
 export default function Home() {
   const SOCKET_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
   const socketRef = useRef(null);
@@ -28,11 +29,14 @@ export default function Home() {
 
   return (
     <>
-      {/* <div>{`Name : ${data.name}`}</div>
-      <div>{`Track : ${data.track}`}</div>
-      <div>{`House : ${data.house}`}</div> */}
-      
-      
+      <main className="max-w-screen max-h-screen">
+        <Image src={bg} alt="" className="max-w-screen  max-h-screen " />
+        <div className="z-10 absolute top-0 flex items-center justify-center text-3xl flex-col w-full h-full text-black ">
+          <div>{`Name : ${data.name}`}</div>
+          <div>{`Track : ${data.track}`}</div>
+          <div>{`House : ${data.house}`}</div>
+        </div>
+      </main>
     </>
   );
 }
