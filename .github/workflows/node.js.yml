@@ -1,0 +1,67 @@
+name: CI Build & Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      #####################################
+      # 🔹 Client1 Setup
+      #####################################
+      - name: Setup env for Client1
+        run: |
+          echo "VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}" > client1/.env
+          echo "VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}" >> client1/.env
+          echo "VITE_BACKEND_URL=${{ secrets.VITE_BACKEND_URL }}" >> client1/.env
+
+      - name: Install & Build Client1
+        working-directory: ./client1
+        run: |
+          npm install
+          npm run build
+
+      #####################################
+      # 🔹 Client2 Setup
+      #####################################
+      - name: Setup env for Client2
+        run: |
+          echo "NEXT_PUBLIC_BACKEND_URL=${{ secrets.NEXT_PUBLIC_BACKEND_URL }}" > client2/.env
+
+      - name: Install & Build Client2
+        working-directory: ./client2
+        run: |
+          npm install
+          npm run build
+
+      #####################################
+      # 🔹 Server Setup
+      #####################################
+      - name: Setup env for Server
+        run: |
+          echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}" > server/.env
+          echo "SUPABASE_SERVICE_KEY=${{ secrets.SUPABASE_SERVICE_KEY }}" >> server/.env
+          echo "CORS_ORIGIN_URL_1=${{ secrets.CORS_ORIGIN_URL_1 }}" >> server/.env
+          echo "CORS_ORIGIN_URL_2=${{ secrets.CORS_ORIGIN_URL_2 }}" >> server/.env
+
+      - name: Install Server Deps
+        working-directory: ./server
+        run: npm install
+
+      - name: Run Server Lint (optional)
+        working-directory: ./server
+        run: |
+          npm run lint || echo "no lint configured"
