@@ -1,13 +1,5 @@
 
 import "./globals.css";
-// app/fonts.ts
-import { Uncial_Antiqua } from 'next/font/google';
-
-export const harryFont = Uncial_Antiqua({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-harry',
-});
 
 export const metadata = {
   title: "Create Next App",
@@ -18,7 +10,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body
-        className={`${harryFont.variable}  antialiased`}
+        className={`font-harry  antialiased`}
       >
         {children}
       </body>
