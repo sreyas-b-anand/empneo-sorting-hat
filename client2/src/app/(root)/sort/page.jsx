@@ -50,7 +50,7 @@ export default function Sort() {
     <main className="relative w-screen h-screen bg-[url('/images/bg.jpg')] bg-cover bg-center font-fantasy text-white">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm z-0" />
 
-      <div className="absolute z-10 top-10 right-10 ">
+      <div className="absolute top-10 right-10 ">
         <Link
           className="flex items-center gap-2 rounded-md p-3 border-[1px] hover:cursor-pointer"
           href={"/leaderboard"}
