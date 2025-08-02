@@ -10,22 +10,27 @@ const App = () => {
   const [track, setTrack] = useState("");
   const [name, setName] = useState("");
   const [data, setData] = useState([]);
-  const [filteredStudents, setFilteredStudents] = useState([]);
-  
-  // Load from Supabase
+  const [unfiltered, setUnfiltered] = useState([]);
+  const [scoreTrack, setScoreTrack] = useState("");
+  const [scoreName, setScoreName] = useState("");
+  const [score, setScore] = useState(0);
+  const fetchStudents = async () => {
+    const { data: s_data, error } = await supabase.from("students").select("*");
+
+    console.log(s_data);
+    if (error) console.error("Error fetching students:", error);
+    else {
+      setData(s_data);
+      setUnfiltered(s_data);
+    }
+  };
   useEffect(() => {
-    const fetchStudents = async () => {
-      const { data, error } = await supabase.from("students").select("*");
-      if (error) console.error("Error fetching students:", error);
-      else setData(data);
-      //console.log(data);
-    };
     fetchStudents();
   }, []);
 
   useEffect(() => {
     socket = io(SOCKET_URL, {
-      transports: ["websocket"], // ensure WS is prioritized
+      transports: ["websocket"],
       withCredentials: true,
     });
     socket.on("connect", () => {
@@ -38,78 +43,160 @@ const App = () => {
     });
   }, []);
 
-  useEffect(() => {
-    const filtered = data.filter(
-      (entry) => entry.track === track && !entry.is_sorted
-    );
-    setFilteredStudents(filtered);
-    setName("");
-  }, [track, data]);
+  const handleSubmit = async () => {
+    if (socket && socket.connected && name && track) {
+      socket.emit("sort-begins", { name, track });
+      setData((prev) =>
+        prev.map((student) =>
+          student.name === name && student.track === track
+            ? { ...student, is_sorted: true }
+            : student
+        )
+      );
+      setName("");
+    }
+  };
 
- const handleSubmit = async () => {
-  if (socket && socket.connected && name && track) {
-    socket.emit("sort-begins", { name, track });
-    console.log("Sent to server:", { name, track });
-    setData((prev) =>
-      prev.map((student) =>
-        student.name === name && student.track === track
-          ? { ...student, is_sorted: true }
-          : student
-      )
+  const handleScoreSubmit = async () => {
+    const target = unfiltered.find(
+      (s) => s.name === scoreName && s.track === scoreTrack
     );
-    setName("");
-  }
-};
+    if (!target) {
+      alert("Student not found");
+      return;
+    }
+    console.log(target);
 
+    const currentScore = target.score || 0; // handle null or undefined
+    console.log(currentScore);
+    const newScore = parseInt(score) || 0;
+    const total = currentScore + newScore;
+    const { error } = await supabase
+      .from("students")
+      .update({ score: total })
+      .eq("id", target.id);
+
+    if (error) alert("Error updating score");
+    else {
+      alert("Score added!");
+      fetchStudents();
+    }
+  };
 
   const uniqueTracks = [...new Set(data.map((d) => d.track))];
 
+  const filteredNames = (trackKey) =>
+    data.filter((s) => s.track === trackKey && !s.is_sorted).map((s) => s.name);
+
+  const filteredStudentsOnTrack = (trackKey) => {
+    const seen = new Set();
+    return unfiltered
+      .filter((s) => s.track === trackKey)
+      .filter((s) => {
+        if (seen.has(s.name)) return false;
+        seen.add(s.name);
+        return true;
+      });
+  };
+
   return (
-    <div className="w-screen h-screen p-3 bg-gradient-to-br from-yellow-100 via-pink-100 to-purple-200 flex items-center justify-center">
-      <div className="p-6 bg-white rounded-2xl shadow-2xl text-center space-y-4 max-w-md w-full">
-        <h1 className="text-2xl font-bold text-gray-800">Client 1 - Sort</h1>
-        <p className="text-gray-600">Select Track and Student</p>
+    <div className="w-screen h-screen p-3 bg-gradient-to-br from-yellow-100 via-pink-100 to-purple-200 flex items-start gap-4 ">
+      {/* Left: Sorting */}
+      <div className="p-6 bg-white rounded-2xl shadow-xl w-1/2 space-y-4">
+        <h1 className="text-xl font-bold text-gray-800">🎩 Sorting Trigger</h1>
+        <p className="text-gray-600">
+          Select a track and student to trigger sorting.
+        </p>
 
-        <div className="space-y-2">
-          <select
-            value={track}
-            onChange={(e) => setTrack(e.target.value)}
-            className="w-full p-2 border rounded-lg"
-          >
-            <option value="">Select Track</option>
-            {uniqueTracks.map((t, i) => (
-              <option key={i} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
+        <select
+          value={track}
+          onChange={(e) => setTrack(e.target.value)}
+          className="w-full p-2 border rounded-lg"
+        >
+          <option value="">Select Track</option>
+          {uniqueTracks.map((t, i) => (
+            <option key={i} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
 
-          <select
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full p-2 border rounded-lg"
-            disabled={!track}
-          >
-            <option value="">Select Student</option>
-            {filteredStudents.map((s, i) => (
-              <option key={i} value={s.name}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-full p-2 border rounded-lg"
+          disabled={!track}
+        >
+          <option value="">Select Student</option>
+          {filteredNames(track).map((n, i) => (
+            <option key={i} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
 
         <button
           onClick={handleSubmit}
           disabled={!track || !name}
-          className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-semibold transition-all disabled:opacity-50"
+          className="w-full px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-semibold transition-all disabled:opacity-50"
         >
           Trigger Sorting
         </button>
 
         {connected && (
-          <div className="text-green-600 font-medium mt-2">Connected</div>
+          <div className="text-green-600 font-medium mt-2">🟢 Connected</div>
         )}
+      </div>
+
+      {/* Right: Score Updater */}
+      <div className="p-6 bg-white rounded-2xl shadow-xl w-1/2 space-y-4">
+        <h1 className="text-xl font-bold text-gray-800">🏆 Score Input</h1>
+        <p className="text-gray-600">Choose track & student to assign score.</p>
+
+        <select
+          value={scoreTrack}
+          onChange={(e) => setScoreTrack(e.target.value)}
+          className="w-full p-2 border rounded-lg"
+        >
+          <option value="">Select Track</option>
+          {uniqueTracks.map((t, i) => (
+            <option key={i} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={scoreName}
+          onChange={(e) => setScoreName(e.target.value)}
+          className="w-full p-2 border rounded-lg"
+          disabled={!scoreTrack}
+        >
+          <option value="">Select Student</option>
+
+          {filteredStudentsOnTrack(scoreTrack).map((student) => (
+            <option key={student.id} value={student.name}>
+              {student.name}
+            </option>
+          ))}
+        </select>
+
+        <input
+          type="number"
+          className="w-full p-2 border rounded-lg"
+          placeholder="Enter Score"
+          value={score}
+          onChange={(e) => setScore(e.target.value)}
+          disabled={!scoreName}
+        />
+
+        <button
+          onClick={handleScoreSubmit}
+          disabled={!scoreName || !scoreTrack}
+          className="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all disabled:opacity-50"
+        >
+          Save Score
+        </button>
       </div>
     </div>
   );

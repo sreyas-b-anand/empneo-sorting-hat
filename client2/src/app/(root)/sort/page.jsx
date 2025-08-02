@@ -3,7 +3,8 @@ import { useEffect, useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { io } from "socket.io-client";
 import { Card, CardContent } from "@/components/ui/card";
-
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 export default function Sort() {
   const SOCKET_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
   const socketRef = useRef(null);
@@ -49,6 +50,15 @@ export default function Sort() {
     <main className="relative w-screen h-screen bg-[url('/images/bg.jpg')] bg-cover bg-center font-fantasy text-white">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm z-0" />
 
+      <div className="absolute z-10 top-10 right-10 ">
+        <Link
+          className="flex items-center gap-2 rounded-md p-3 border-[1px] hover:cursor-pointer"
+          href={"/leaderboard"}
+        >
+          Leaderboard
+          <ArrowRight />
+        </Link>
+      </div>
       {/* Sparkles */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
         {Array.from({ length: 25 }).map((_, i) => (
