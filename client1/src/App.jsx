@@ -100,9 +100,9 @@ const App = () => {
   };
 
   return (
-    <div className="w-screen h-screen p-3 bg-gradient-to-br from-yellow-100 via-pink-100 to-purple-200 flex items-start gap-4 ">
+    <div className="w-screen h-screen p-3 bg-gradient-to-br from-yellow-100 via-pink-100 to-purple-200 flex items-center justify-center gap-4 flex-wrap ">
       {/* Left: Sorting */}
-      <div className="p-6 bg-white rounded-2xl shadow-xl w-1/2 space-y-4">
+      <div className="p-6 bg-white rounded-2xl shadow-xl space-y-4">
         <h1 className="text-xl font-bold text-gray-800">🎩 Sorting Trigger</h1>
         <p className="text-gray-600">
           Select a track and student to trigger sorting.
@@ -149,7 +149,7 @@ const App = () => {
       </div>
 
       {/* Right: Score Updater */}
-      <div className="p-6 bg-white rounded-2xl shadow-xl w-1/2 space-y-4">
+      <div className="p-6 bg-white rounded-2xl shadow-xl  space-y-4">
         <h1 className="text-xl font-bold text-gray-800">🏆 Score Input</h1>
         <p className="text-gray-600">Choose track & student to assign score.</p>
 
