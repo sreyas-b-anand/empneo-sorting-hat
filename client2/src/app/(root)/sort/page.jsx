@@ -3,14 +3,16 @@ import { useEffect, useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { io } from "socket.io-client";
 import { Card, CardContent } from "@/components/ui/card";
+import { useRouter } from "next/navigation";
+import confetti from "canvas-confetti";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 export default function Sort() {
   const SOCKET_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
   const socketRef = useRef(null);
   const [house, setHouse] = useState("");
   const audioRefs = useRef({});
-
+  const router = useRouter();
   useEffect(() => {
     audioRefs.current = {
       Gryffindor: new Audio("/audio/gryffindor.wav"),
@@ -30,6 +32,11 @@ export default function Sort() {
 
     socketRef.current.on("result", ({ house }) => {
       setHouse(house);
+      confetti({
+        particleCount: 150,
+        spread: 70,
+        origin: { y: 0.6 },
+      });
       Object.values(audioRefs.current).forEach((audio) => {
         audio.pause();
         audio.currentTime = 0;
@@ -50,15 +57,6 @@ export default function Sort() {
     <main className="relative w-screen h-screen bg-[url('/images/bg.jpg')] bg-cover bg-center font-fantasy text-white">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm z-0" />
 
-      <div className="absolute top-10 right-10 ">
-        <Link
-          className="flex items-center gap-2 rounded-md p-3 border-[1px] hover:cursor-pointer"
-          href={"/leaderboard"}
-        >
-          Leaderboard
-          <ArrowRight />
-        </Link>
-      </div>
       {/* Sparkles */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
         {Array.from({ length: 25 }).map((_, i) => (
@@ -82,9 +80,21 @@ export default function Sort() {
           />
         ))}
       </div>
-
       {/* Content */}
       <div className="relative z-10 h-full flex flex-col items-center justify-center px-4">
+        <div className="top-10 right-20 text-white absolute flex items-center gap-2">
+          <button
+            className="hover:cursor-pointer  border-[1px] p-2 rounded-md"
+            onClick={() => {
+              router.push("/");
+            }}
+          >
+            <ArrowLeft />
+          </button>
+          <Link className="border-[1px] p-2 rounded-md" href={"/leaderboard"}>
+            LeaderBoard
+          </Link>
+        </div>
         {!house ? (
           <motion.div
             className="text-3xl md:text-5xl lg:text-6xl text-center text-yellow-300 tracking-wider max-w-4xl leading-snug"
@@ -125,7 +135,6 @@ export default function Sort() {
           </motion.div>
         )}
       </div>
-
       <style jsx global>{`
         .glow-text {
           animation: glowPulse 2s ease-in-out infinite alternate;
