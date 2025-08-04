@@ -5,7 +5,7 @@ import { io } from "socket.io-client";
 import { Card, CardContent } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
-import { ArrowLeft } from "lucide-react";
+import { Home } from "lucide-react";
 import Link from "next/link";
 export default function Sort() {
   const SOCKET_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
@@ -15,12 +15,12 @@ export default function Sort() {
   const router = useRouter();
   useEffect(() => {
     audioRefs.current = {
-      Gryffindor: new Audio("/audio/gryffindor.wav"),
-      Slytherin: new Audio("/audio/slytherin.wav"),
-      Hufflepuff: new Audio("/audio/hufflepuff.wav"),
-      Ravenclaw: new Audio("/audio/ravenclaw.wav"),
+      Gryffindor: new Audio("/audio/gryffindor.mp3"),
+      Slytherin: new Audio("/audio/slytherin.mp3"),
+      Hufflepuff: new Audio("/audio/hufflepuff.mp3"),
+      Ravenclaw: new Audio("/audio/ravenclaw.mp3"),
     };
-
+    const timeoutRef = { current: null };
     socketRef.current = io(SOCKET_URL, {
       transports: ["websocket"],
       withCredentials: true,
@@ -46,10 +46,15 @@ export default function Sort() {
         audio.load();
         audio.play().catch((err) => console.error("Audio play failed", err));
       }
+
+      timeoutRef.current = setTimeout(() => {
+        setHouse(null);
+      }, 5000);
     });
 
     return () => {
       socketRef.current?.disconnect();
+      clearTimeout(timeoutRef.current);
     };
   }, []);
 
@@ -68,7 +73,7 @@ export default function Sort() {
               left: `${Math.random() * 100}%`,
             }}
             animate={{
-              y: ["0%", "-30%", "0%"],
+              y: ["0%", "-80%", "0%"],
               opacity: [0.3, 1, 0.3],
             }}
             transition={{
@@ -89,7 +94,7 @@ export default function Sort() {
               router.push("/");
             }}
           >
-            <ArrowLeft />
+            <Home />
           </button>
           <Link className="border-[1px] p-2 rounded-md" href={"/leaderboard"}>
             LeaderBoard
@@ -102,7 +107,10 @@ export default function Sort() {
             animate={{ opacity: 1 }}
             transition={{ duration: 1.5 }}
           >
-            <AnimatedText text="Place the Sorting Hat on your head... Let the magic begin" />
+            <AnimatedText
+              text1="Place the Sorting Hat on your head..."
+              text2="Let the magic begin"
+            />
           </motion.div>
         ) : (
           <motion.div
@@ -112,7 +120,7 @@ export default function Sort() {
             transition={{ duration: 1 }}
             className="flex flex-col items-center gap-6"
           >
-            <Card className="bg-white/10 backdrop-blur-lg border-yellow-400 border-2 shadow-xl p-6 rounded-2xl glow-card">
+            <Card className="bg-white/10 backdrop-blur-lg  border-2 shadow-xl p-6 rounded-2xl glow-card">
               <CardContent className="flex flex-col items-center justify-center gap-6">
                 <motion.img
                   src={`/images/${house.toLowerCase()}.jpeg`}
@@ -123,7 +131,7 @@ export default function Sort() {
                   transition={{ duration: 1.2 }}
                 />
                 <motion.h1
-                  className="text-6xl md:text-7xl font-bold text-yellow-200 drop-shadow-xl glow-text"
+                  className="text-6xl md:text-7xl font-bold text-[#fee502] drop-shadow-xl glow-text tracking-widest"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.5 }}
@@ -182,7 +190,7 @@ export default function Sort() {
 }
 
 // Framer Motion animated character-by-character text
-function AnimatedText({ text }) {
+function AnimatedText({ text1, text2 }) {
   const container = {
     hidden: { opacity: 0 },
     visible: (i = 1) => ({
@@ -209,7 +217,13 @@ function AnimatedText({ text }) {
       initial="hidden"
       animate="visible"
     >
-      {text.split("").map((char, index) => (
+      {text1.split("").map((char, index) => (
+        <motion.span key={index} variants={child} className="space-x-[0.5px]">
+          {char}
+        </motion.span>
+      ))}
+      <br />
+      {text2.split("").map((char, index) => (
         <motion.span key={index} variants={child} className="space-x-[0.5px]">
           {char}
         </motion.span>
