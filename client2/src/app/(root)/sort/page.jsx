@@ -59,7 +59,7 @@ export default function Sort() {
       audioRefs.current[house] = audios.map((src) => new Audio(src));
     }
 
-    const timeoutRef = { current: null };
+    // const timeoutRef = { current: null };
     socketRef.current = io(SOCKET_URL, {
       transports: ["websocket"],
       withCredentials: true,
@@ -76,10 +76,12 @@ export default function Sort() {
         spread: 70,
         origin: { y: 0.6 },
       });
-      Object.values(audioRefs.current).flat().forEach((audio) => {
-        audio.pause();
-        audio.currentTime = 0;
-      });
+      Object.values(audioRefs.current)
+        .flat()
+        .forEach((audio) => {
+          audio.pause();
+          audio.currentTime = 0;
+        });
       const audios = audioRefs.current[house];
       if (audios && audios.length > 0) {
         const randomIndex = Math.floor(Math.random() * audios.length);
@@ -88,16 +90,19 @@ export default function Sort() {
         selectedAudio
           .play()
           .catch((err) => console.error("Audio play failed", err));
+        selectedAudio.onended = () => {
+          setHouse(null);
+        };
       }
 
-      timeoutRef.current = setTimeout(() => {
-        setHouse(null);
-      }, 8000);
+      // timeoutRef.current = setTimeout(() => {
+      //   setHouse(null);
+      // }, 8000);
     });
 
     return () => {
       socketRef.current?.disconnect();
-      clearTimeout(timeoutRef.current);
+      // clearTimeout(timeoutRef.current);
     };
   }, []);
 
