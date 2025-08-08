@@ -76,8 +76,8 @@ export default function Sort() {
         spread: 70,
         origin: { y: 0.6 },
       });
-      Object.values(audioRefs.current).forEach((audio) => {
-        // audio.pause();
+      Object.values(audioRefs.current).flat().forEach((audio) => {
+        audio.pause();
         audio.currentTime = 0;
       });
       const audios = audioRefs.current[house];
