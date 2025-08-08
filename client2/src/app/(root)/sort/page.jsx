@@ -7,19 +7,58 @@ import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
 import { Home } from "lucide-react";
 import Link from "next/link";
+// import gryffindor1 from "/public/audio/gryffindor/gryffindor1.mp3";
+// import gryffindor2 from "/public/audio/gryffindor/gryffindor2.mp3";
+// import gryffindor3 from "/public/audio/gryffindor/gryffindor3.mp3";
+// import hufflepuff1 from "/public/audio/hufflepuff/hufflepuff1.mp3";
+// import hufflepuff2 from "/public/audio/hufflepuff/hufflepuff2.mp3";
+// import hufflepuff3 from "/public/audio/hufflepuff/hufflepuff3.mp3";
+// import hufflepuff4 from "/public/audio/hufflepuff/hufflepuff4.mp3";
+// import slytherin1 from "/public/audio/slytherin/slytherin1.mp3";
+// import slytherin2 from "/public/audio/slytherin/slytherin2.mp3";
+// import slytherin3 from "/public/audio/slytherin/slytherin3.mp3";
+// import ravenclaw1 from "/public/audio/ravenclaw/ravenclaw1.mp3";
+// import ravenclaw2 from "/public/audio/ravenclaw/ravenclaw1.mp3";
+// import ravenclaw3 from "/public/audio/ravenclaw/ravenclaw1.mp3";
+// import ravenclaw4 from "/public/audio/ravenclaw/ravenclaw1.mp3";
+
 export default function Sort() {
   const SOCKET_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
   const socketRef = useRef(null);
   const [house, setHouse] = useState("");
   const audioRefs = useRef({});
   const router = useRouter();
+  const houseAudios = {
+    Gryffindor: [
+      "/audio/gryffindor/gryffindor1.mp3",
+      "/audio/gryffindor/gryffindor2.mp3",
+      // "/audio/gryffindor/gryffindor3.mp3",
+    ],
+    Hufflepuff: [
+      "/audio/hufflepuff/hufflepuff1.mp3",
+      // "/audio/hufflepuff/hufflepuff2.mp3",
+      "/audio/hufflepuff/hufflepuff3.mp3",
+      "/audio/hufflepuff/hufflepuff4.mp3",
+    ],
+    Slytherin: [
+      "/audio/slytherin/slytherin1.mp3",
+      "/audio/slytherin/slytherin2.mp3",
+      "/audio/slytherin/slytherin3.mp3",
+    ],
+    Ravenclaw: [
+      "/audio/ravenclaw/ravenclaw1.mp3",
+      "/audio/ravenclaw/ravenclaw2.mp3",
+      "/audio/ravenclaw/ravenclaw3.mp3",
+      // "/audio/ravenclaw/ravenclaw4.mp3",
+    ],
+  };
+
   useEffect(() => {
-    audioRefs.current = {
-      Gryffindor: new Audio("/audio/gryffindor.mp3"),
-      Slytherin: new Audio("/audio/slytherin.mp3"),
-      Hufflepuff: new Audio("/audio/hufflepuff.mp3"),
-      Ravenclaw: new Audio("/audio/ravenclaw.mp3"),
-    };
+    audioRefs.current = {};
+    for (const [house, audios] of Object.entries(houseAudios)) {
+      audioRefs.current[house] = audios.map((src) => new Audio(src));
+    }
+
     const timeoutRef = { current: null };
     socketRef.current = io(SOCKET_URL, {
       transports: ["websocket"],
@@ -30,7 +69,7 @@ export default function Sort() {
       console.log("Client connected");
     });
 
-    socketRef.current.on("result", ({ house }) => {
+    socketRef.current.on("result", ({ name, track, house }) => {
       setHouse(house);
       confetti({
         particleCount: 150,
@@ -38,18 +77,22 @@ export default function Sort() {
         origin: { y: 0.6 },
       });
       Object.values(audioRefs.current).forEach((audio) => {
-        audio.pause();
+        // audio.pause();
         audio.currentTime = 0;
       });
-      const audio = audioRefs.current[house];
-      if (audio) {
-        audio.load();
-        audio.play().catch((err) => console.error("Audio play failed", err));
+      const audios = audioRefs.current[house];
+      if (audios && audios.length > 0) {
+        const randomIndex = Math.floor(Math.random() * audios.length);
+        const selectedAudio = audios[randomIndex];
+        selectedAudio.load();
+        selectedAudio
+          .play()
+          .catch((err) => console.error("Audio play failed", err));
       }
 
       timeoutRef.current = setTimeout(() => {
         setHouse(null);
-      }, 5000);
+      }, 8000);
     });
 
     return () => {
